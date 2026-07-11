@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Work Meter</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap');
+
+  :root{
+    --ink:        #0F1720;
+    --panel:      #16212C;
+    --panel-line: #223140;
+    --amber:      #E8A33D;
+    --amber-dim:  #6B5228;
+    --teal:       #4FD1C5;
+    --coral:      #E2574C;
+    --text:       #E8ECEF;
+    --muted:      #7C8A97;
+    --faint:      #4A5661;
+  }
+
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background: var(--ink);
+    background-image:
+      radial-gradient(circle at 15% -10%, rgba(232,163,61,0.06), transparent 40%),
+      radial-gradient(circle at 85% 110%, rgba(79,209,197,0.05), transparent 40%);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, sans-serif;
+    min-height: 100vh;
+    display:flex;
+    justify-content:center;
+    padding: 32px 16px 60px;
+  }
+
+  .device{ width: 100%; max-width: 460px; }
+
+  .header{
+    display:flex; justify-content:space-between; align-items:baseline;
+    margin-bottom: 22px; padding: 0 4px;
+  }
+  .brand{ font-size:12px; letter-spacing:0.22em; text-transform:uppercase; color:var(--muted); font-weight:600; }
+  .brand b{ color: var(--amber); }
+  .date{ font-size:12px; color:var(--faint); font-variant-numeric: tabular-nums; }
+
+  .panel{
+    background: linear-gradient(180deg, var(--panel), #131C25);
+    border: 1px solid var(--panel-line);
+    border-radius: 20px;
+    padding: 28px 24px 24px;
+    box-shadow: 0 20px 40px -20px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.03);
+  }
+
+  .gauge-wrap{ position:relative; width:260px; height:260px; margin:4px auto 8px; }
+  .gauge-wrap svg{ width:100%; height:100%; transform: rotate(-90deg); }
+  .gauge-track{ fill:none; stroke:#1E2A35; stroke-width:10; }
+  .gauge-fill{ fill:none; stroke:var(--amber); stroke-width:10; stroke-linecap:round; transition: stroke-dashoffset 0.5s ease, stroke 0.4s ease; }
+  .gauge-fill.done{ stroke: var(--teal); }
+
+  .gauge-center{ position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+  .status-dot{ width:7px; height:7px; border-radius:50%; background:var(--faint); margin-bottom:10px; transition: background 0.2s, box-shadow 0.2s; }
+  .status-dot.live{ background:var(--amber); box-shadow:0 0 0 4px rgba(232,163,61,0.15); animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse{ 0%,100%{ box-shadow:0 0 0 4px rgba(232,163,61,0.15);} 50%{ box-shadow:0 0 0 8px rgba(232,163,61,0.06);} }
+  .time-display{ font-family:'Space Mono', monospace; font-size:42px; font-weight:700; font-variant-numeric: tabular-nums; }
+  .time-sub{ font-size:11px; color:var(--muted); margin-top:6px; letter-spacing:0.05em; }
+  .time-sub b{ color:var(--text); font-weight:600; }
+
+  .goal-row{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-top:20px; padding-top:18px; border-top:1px solid var(--panel-line);
+  }
+  .goal-label{ font-size:12px; color:var(--muted); letter-spacing:0.03em; }
+  .goal-input-wrap{ display:flex; align-items:center; gap:8px; }
+  .goal-input-wrap button{
+    flex:none; width:28px; height:28px; padding:0; border-radius:8px; font-size:16px; line-height:1;
+    background:#1B2732; border:1px solid var(--panel-line); color:var(--text); cursor:pointer;
+  }
+  .goal-input-wrap button:hover{ border-color: var(--amber); color: var(--amber); }
+  .goal-value{ font-family:'Space Mono', monospace; font-size:15px; width:56px; text-align:center; }
+
+  .breakdown{ margin-top:18px; }
+  .breakdown-row{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:9px 0; border-bottom:1px solid var(--panel-line); font-size:13px;
+  }
+  .breakdown-row:last-child{ border-bottom:none; }
+  .breakdown-label{ display:flex; align-items:center; gap:9px; color:var(--text); }
+  .breakdown-dot{ width:7px; height:7px; border-radius:50%; background:var(--amber); flex:none; }
+  .breakdown-time{ font-family:'Space Mono', monospace; color:var(--muted); font-variant-numeric: tabular-nums; }
+  .breakdown-empty{ color:var(--faint); font-size:12.5px; text-align:center; padding:14px 0; }
+
+  .history{
+    margin-top:18px;
+    background: linear-gradient(180deg, var(--panel), #131C25);
+    border: 1px solid var(--panel-line);
+    border-radius: 20px;
+    padding: 22px 22px 18px;
+  }
+  .history-head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:18px; }
+  .history-title{ font-size:12px; letter-spacing:0.14em; text-transform:uppercase; color:var(--muted); font-weight:600; }
+  .history-avg{ font-size:12px; color:var(--faint); font-variant-numeric: tabular-nums; }
+  .history-avg b{ color:var(--text); }
+
+  .chart{ display:flex; align-items:flex-end; gap:10px; height:120px; position:relative; padding-top:6px; }
+  .goal-line{ position:absolute; left:0; right:0; border-top:1px dashed var(--faint); }
+  .goal-line span{ position:absolute; right:0; top:-16px; font-size:9px; color:var(--faint); font-family:'Space Mono',monospace; }
+  .bar-col{ flex:1; display:flex; flex-direction:column; align-items:center; height:100%; justify-content:flex-end; gap:8px; }
+  .bar{ width:100%; max-width:30px; border-radius:5px 5px 3px 3px; background:#263444; position:relative; transition: height 0.5s ease; min-height:3px; }
+  .bar.has-work{ background: var(--amber-dim); }
+  .bar.met{ background: var(--teal); }
+  .bar.today{ box-shadow: 0 0 0 2px rgba(232,163,61,0.35); }
+  .bar-day{ font-size:10px; color:var(--faint); letter-spacing:0.03em; }
+  .bar-col.today-col .bar-day{ color:var(--amber); font-weight:700; }
+
+  .settings{
+    margin-top:18px;
+    background: linear-gradient(180deg, var(--panel), #131C25);
+    border: 1px solid var(--panel-line);
+    border-radius: 20px;
+    padding: 22px 22px 20px;
+  }
+  .settings-title{
+    font-size:12px; letter-spacing:0.14em; text-transform:uppercase;
+    color:var(--muted); font-weight:600; margin-bottom:16px;
+  }
+  .settings-group{ margin-bottom: 18px; }
+  .settings-group:last-child{ margin-bottom: 0; }
+  .settings-label{ font-size:12px; color:var(--muted); margin-bottom:10px; }
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+  .chip{
+    display:flex; align-items:center; gap:7px;
+    background:#1B2732; border:1px solid var(--panel-line); border-radius:20px;
+    padding:6px 8px 6px 13px; font-size:12.5px; color:var(--text);
+  }
+  .chip button{
+    all:unset; cursor:pointer; color:var(--faint); font-size:14px; line-height:1;
+    width:16px; height:16px; display:flex; align-items:center; justify-content:center;
+    border-radius:50%;
+  }
+  .chip button:hover{ color: var(--coral); background: rgba(226,87,76,0.12); }
+  .chips-empty{ font-size:12px; color:var(--faint); }
+
+  .add-row{ display:flex; gap:8px; }
+  .add-row input{
+    flex:1; background:#0F1720; border:1px solid var(--panel-line); border-radius:10px;
+    padding:9px 12px; font-size:13px; color:var(--text); font-family:'Inter',sans-serif;
+  }
+  .add-row input::placeholder{ color: var(--faint); }
+  .add-row input:focus{ outline:none; border-color: var(--amber); }
+  .add-row button{
+    flex:none; background: var(--amber); color:#1A1000; border:none; border-radius:10px;
+    padding:0 16px; font-size:13px; font-weight:700; cursor:pointer;
+  }
+  .add-row button:hover{ filter:brightness(1.08); }
+  .settings-hint{ font-size:11px; color:var(--faint); margin-top:8px; line-height:1.5; }
+
+  .save-msg{
+    font-size:11.5px; color: var(--teal); text-align:center; margin-top:14px;
+    opacity:0; transition: opacity 0.3s ease; height:14px;
+  }
+  .save-msg.show{ opacity:1; }
+
+  .hint{ margin-top:16px; font-size:11.5px; line-height:1.6; color:var(--faint); text-align:center; }
+  .offline{
+    margin-top:16px; font-size:12px; color:var(--coral); text-align:center;
+    display:none;
+  }
+  .offline.show{ display:block; }
+
+  @media (max-width:380px){ .gauge-wrap{ width:220px; height:220px; } .time-display{ font-size:34px; } }
+</style>
+</head>
+<body>
+
+<div class="device">
+  <div class="header">
+    <div class="brand">Work Meter &nbsp;<b>·</b>&nbsp; TRACKED APPS ONLY</div>
+    <div class="date" id="todayLabel">--</div>
+  </div>
+
+  <div class="panel">
+    <div class="gauge-wrap">
+      <svg viewBox="0 0 260 260">
+        <circle class="gauge-track" cx="130" cy="130" r="112"></circle>
+        <circle class="gauge-fill" id="gaugeFill" cx="130" cy="130" r="112"
+                stroke-dasharray="703.7" stroke-dashoffset="703.7"></circle>
+      </svg>
+      <div class="gauge-center">
+        <div class="status-dot" id="statusDot"></div>
+        <div class="time-display" id="timeDisplay">00:00:00</div>
+        <div class="time-sub" id="timeSub">tracked today · goal <b id="goalSub">4</b>h</div>
+      </div>
+    </div>
+
+    <div class="goal-row">
+      <div class="goal-label">Daily goal (hours)</div>
+      <div class="goal-input-wrap">
+        <button id="goalMinus">–</button>
+        <div class="goal-value" id="goalValue">4.0</div>
+        <button id="goalPlus">+</button>
+      </div>
+    </div>
+
+    <div class="breakdown" id="breakdown">
+      <div class="breakdown-empty">No tracked activity yet today.</div>
+    </div>
+  </div>
+
+  <div class="history">
+    <div class="history-head">
+      <div class="history-title">Last 7 days</div>
+      <div class="history-avg">avg <b id="avgVal">0.0h</b></div>
+    </div>
+    <div class="chart" id="chart">
+      <div class="goal-line" id="goalLine"><span id="goalLineLabel">4h</span></div>
+    </div>
+  </div>
+
+  <div class="settings">
+    <div class="settings-title">Tracked apps &amp; sites</div>
+
+    <div class="settings-group">
+      <div class="settings-label">Apps (matched by exact name)</div>
+      <div class="chips" id="appChips"></div>
+      <div class="add-row">
+        <input id="appInput" list="runningAppsList" placeholder="e.g. Microsoft Excel" />
+        <datalist id="runningAppsList"></datalist>
+        <button id="addAppBtn">Add</button>
+      </div>
+      <div class="settings-hint">Pick from apps currently open, or type the exact name.</div>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-label">Sites (matched by domain, works in Chrome/Safari/Edge/Brave/Arc)</div>
+      <div class="chips" id="domainChips"></div>
+      <div class="add-row">
+        <input id="domainInput" placeholder="e.g. linkedin.com" />
+        <button id="addDomainBtn">Add</button>
+      </div>
+    </div>
+
+    <div class="save-msg" id="saveMsg">Saved — takes effect within a few seconds.</div>
+  </div>
+
+  <div class="hint">Only counts time in the apps/sites listed above (Excel, Mail, LinkedIn, etc). Everything stays on this machine.</div>
+  <div class="offline" id="offlineMsg">Can't reach the tracker's local server. Make sure it's running.</div>
+</div>
+
+<script>
+(function(){
+  function fmtHM(totalSeconds){
+    const h = Math.floor(totalSeconds/3600);
+    const m = Math.floor((totalSeconds%3600)/60);
+    const s = Math.floor(totalSeconds%60);
+    return [h,m,s].map(v=>String(v).padStart(2,'0')).join(':');
+  }
+  function fmtShort(seconds){
+    const h = Math.floor(seconds/3600);
+    const m = Math.round((seconds%3600)/60);
+    if (h > 0) return `${h}h ${m}m`;
+    return `${m}m`;
+  }
+
+  const timeDisplay = document.getElementById('timeDisplay');
+  const timeSub = document.getElementById('timeSub');
+  const statusDot = document.getElementById('statusDot');
+  const gaugeFill = document.getElementById('gaugeFill');
+  const goalSub = document.getElementById('goalSub');
+  const goalValue = document.getElementById('goalValue');
+  const goalMinus = document.getElementById('goalMinus');
+  const goalPlus = document.getElementById('goalPlus');
+  const todayLabel = document.getElementById('todayLabel');
+  const breakdownEl = document.getElementById('breakdown');
+  const offlineMsg = document.getElementById('offlineMsg');
+
+  const CIRC = 2 * Math.PI * 112;
+  gaugeFill.setAttribute('stroke-dasharray', CIRC.toFixed(1));
+
+  let goalHours = 4;
+  let lastTotal = 0;
+  let lastFetchAt = 0;
+
+  const today = new Date();
+  todayLabel.textContent = today.toLocaleDateString('en-US', { month:'long', day:'numeric', weekday:'short' });
+
+  async function fetchToday(){
+    try{
+      const res = await fetch('/api/today');
+      if (!res.ok) throw new Error('bad response');
+      const data = await res.json();
+      offlineMsg.classList.remove('show');
+      goalHours = data.goal_hours;
+      lastTotal = data.total_seconds;
+      lastFetchAt = Date.now();
+      renderGoal();
+      renderGauge(lastTotal);
+      renderBreakdown(data.breakdown);
+    }catch(e){
+      offlineMsg.classList.add('show');
+    }
+  }
+
+  function renderGauge(secs){
+    timeDisplay.textContent = fmtHM(secs);
+    const goalSecs = goalHours * 3600;
+    const pct = goalSecs > 0 ? Math.min(secs/goalSecs, 1) : 0;
+    gaugeFill.style.strokeDashoffset = (CIRC * (1-pct)).toFixed(1);
+    gaugeFill.classList.toggle('done', pct >= 1);
+    if (secs >= goalSecs && goalSecs > 0){
+      timeSub.innerHTML = `goal reached · <b>+${((secs-goalSecs)/3600).toFixed(1)}h</b> over`;
+    } else {
+      timeSub.innerHTML = `tracked today · <b>${((goalSecs-secs)/3600).toFixed(1)}h</b> to go`;
+    }
+    statusDot.classList.add('live'); // pulses whenever we have a live connection
+  }
+
+  function renderGoal(){
+    goalValue.textContent = goalHours.toFixed(1);
+    goalSub.textContent = goalHours.toFixed(1).replace(/\.0$/,'');
+    document.getElementById('goalLineLabel').textContent = goalHours.toFixed(1).replace(/\.0$/,'') + 'h';
+  }
+
+  function renderBreakdown(rows){
+    if (!rows || rows.length === 0){
+      breakdownEl.innerHTML = '<div class="breakdown-empty">No tracked activity yet today.</div>';
+      return;
+    }
+    breakdownEl.innerHTML = rows.map(r => `
+      <div class="breakdown-row">
+        <div class="breakdown-label"><span class="breakdown-dot"></span>${escapeHtml(r.label)}</div>
+        <div class="breakdown-time">${fmtShort(r.seconds)}</div>
+      </div>
+    `).join('');
+  }
+
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  goalMinus.addEventListener('click', () => adjustGoal(-0.5));
+  goalPlus.addEventListener('click', () => adjustGoal(0.5));
+
+  async function adjustGoal(delta){
+    goalHours = Math.max(0.5, Math.min(16, Math.round((goalHours+delta)*10)/10));
+    renderGoal();
+    renderGauge(lastTotal);
+    try{
+      await fetch('/api/goal', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({goal_hours: goalHours})
+      });
+    }catch(e){}
+  }
+
+  // ---- history chart ----
+  const chart = document.getElementById('chart');
+  const avgVal = document.getElementById('avgVal');
+  const goalLine = document.getElementById('goalLine');
+
+  async function fetchHistory(){
+    try{
+      const res = await fetch('/api/history?days=7');
+      const rows = await res.json();
+      renderHistory(rows);
+    }catch(e){}
+  }
+
+  function renderHistory(rows){
+    const hours = rows.map(r => r.seconds/3600);
+    const maxScale = Math.max(goalHours*1.15, ...hours, 1);
+
+    Array.from(chart.querySelectorAll('.bar-col')).forEach(n=>n.remove());
+    const goalPct = Math.min(goalHours/maxScale, 1);
+    goalLine.style.bottom = (goalPct*100) + '%';
+
+    const todayStr = new Date().toISOString().slice(0,10);
+    let sum = 0;
+    rows.forEach(r => {
+      const h = r.seconds/3600;
+      sum += h;
+      const d = new Date(r.date + 'T00:00:00');
+      const col = document.createElement('div');
+      col.className = 'bar-col' + (r.date === todayStr ? ' today-col' : '');
+      const bar = document.createElement('div');
+      const pct = Math.max(h/maxScale, 0);
+      bar.className = 'bar' + (h>0 ? ' has-work' : '') + (h>=goalHours && goalHours>0 ? ' met' : '') + (r.date===todayStr ? ' today' : '');
+      bar.style.height = (pct*100) + '%';
+      bar.title = h.toFixed(1) + 'h';
+      const label = document.createElement('div');
+      label.className = 'bar-day';
+      label.textContent = 'SMTWTFS'[d.getDay()];
+      col.appendChild(bar);
+      col.appendChild(label);
+      chart.appendChild(col);
+    });
+    avgVal.textContent = (sum/Math.max(rows.length,1)).toFixed(1) + 'h';
+  }
+
+  fetchToday();
+  fetchHistory();
+  setInterval(fetchToday, 5000);
+  setInterval(fetchHistory, 30000);
+
+  // ---- settings panel: manage tracked apps & domains ----
+  const appChips = document.getElementById('appChips');
+  const domainChips = document.getElementById('domainChips');
+  const appInput = document.getElementById('appInput');
+  const domainInput = document.getElementById('domainInput');
+  const runningAppsList = document.getElementById('runningAppsList');
+  const saveMsg = document.getElementById('saveMsg');
+
+  let currentApps = [];
+  let currentDomains = [];
+
+  function showSaved(){
+    saveMsg.classList.add('show');
+    clearTimeout(showSaved._h);
+    showSaved._h = setTimeout(() => saveMsg.classList.remove('show'), 2200);
+  }
+
+  function renderChips(container, items, onRemove){
+    if (!items.length){
+      container.innerHTML = '<div class="chips-empty">Nothing tracked yet — add one below.</div>';
+      return;
+    }
+    container.innerHTML = '';
+    items.forEach(item => {
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+      const label = document.createElement('span');
+      label.textContent = item;
+      const removeBtn = document.createElement('button');
+      removeBtn.textContent = '×';
+      removeBtn.setAttribute('aria-label', 'Remove ' + item);
+      removeBtn.addEventListener('click', () => onRemove(item));
+      chip.appendChild(label);
+      chip.appendChild(removeBtn);
+      container.appendChild(chip);
+    });
+  }
+
+  async function fetchConfig(){
+    try{
+      const res = await fetch('/api/config');
+      const data = await res.json();
+      currentApps = data.tracked_apps || [];
+      currentDomains = data.tracked_domains || [];
+      renderChips(appChips, currentApps, removeApp);
+      renderChips(domainChips, currentDomains, removeDomain);
+    }catch(e){}
+  }
+
+  async function fetchRunningApps(){
+    try{
+      const res = await fetch('/api/running_apps');
+      const apps = await res.json();
+      runningAppsList.innerHTML = apps.map(a => `<option value="${escapeHtml(a)}">`).join('');
+    }catch(e){}
+  }
+
+  async function saveConfig(payload){
+    try{
+      await fetch('/api/config', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      showSaved();
+    }catch(e){}
+  }
+
+  function addApp(){
+    const val = appInput.value.trim();
+    if (!val || currentApps.includes(val)) { appInput.value=''; return; }
+    currentApps.push(val);
+    renderChips(appChips, currentApps, removeApp);
+    appInput.value = '';
+    saveConfig({tracked_apps: currentApps});
+  }
+
+  function removeApp(item){
+    currentApps = currentApps.filter(a => a !== item);
+    renderChips(appChips, currentApps, removeApp);
+    saveConfig({tracked_apps: currentApps});
+  }
+
+  function addDomain(){
+    let val = domainInput.value.trim().toLowerCase();
+    val = val.replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0];
+    if (!val || currentDomains.includes(val)) { domainInput.value=''; return; }
+    currentDomains.push(val);
+    renderChips(domainChips, currentDomains, removeDomain);
+    domainInput.value = '';
+    saveConfig({tracked_domains: currentDomains});
+  }
+
+  function removeDomain(item){
+    currentDomains = currentDomains.filter(d => d !== item);
+    renderChips(domainChips, currentDomains, removeDomain);
+    saveConfig({tracked_domains: currentDomains});
+  }
+
+  document.getElementById('addAppBtn').addEventListener('click', addApp);
+  appInput.addEventListener('keydown', e => { if (e.key === 'Enter') addApp(); });
+  document.getElementById('addDomainBtn').addEventListener('click', addDomain);
+  domainInput.addEventListener('keydown', e => { if (e.key === 'Enter') addDomain(); });
+
+  fetchConfig();
+  fetchRunningApps();
+  setInterval(fetchRunningApps, 20000);
+})();
+</script>
+</body>
+</html>

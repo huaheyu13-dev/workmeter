@@ -1,0 +1,39 @@
+{
+  "goal_hours": 4,
+  "poll_interval_seconds": 5,
+  "idle_threshold_seconds": 120,
+
+  "tracked_apps": [
+    "Microsoft Excel",
+    "Microsoft Word",
+    "Microsoft PowerPoint",
+    "Microsoft Outlook",
+    "Mail",
+    "Numbers",
+    "Pages",
+    "Keynote",
+    "Preview",
+    "Slack",
+    "Zoom"
+  ],
+
+  "tracked_domains": [
+    "linkedin.com",
+    "mail.google.com",
+    "outlook.office.com",
+    "outlook.live.com",
+    "docs.google.com",
+    "sheets.google.com",
+    "slides.google.com",
+    "calendar.google.com"
+  ],
+
+  "browser_apps": [
+    "Google Chrome",
+    "Safari",
+    "Microsoft Edge",
+    "Arc",
+    "Brave Browser",
+    "Firefox"
+  ]
+}

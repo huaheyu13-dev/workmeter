@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.workmeter.tracker</string>
+
+  <!-- EDIT THESE TWO PATHS before installing (see README "Run automatically") -->
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>/REPLACE/WITH/FULL/PATH/TO/workmeter/tracker/main.py</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/REPLACE/WITH/FULL/PATH/TO/workmeter</string>
+
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+
+  <key>StandardOutPath</key>
+  <string>/tmp/workmeter-tracker.log</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/workmeter-tracker.err</string>
+</dict>
+</plist>
